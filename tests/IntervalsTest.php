@@ -26,6 +26,18 @@ class IntervalsTest extends TestCase
 
     const COMPACT_NONE = '';
 
+    public function testWildcardDoesNotIntersectMatchNone()
+    {
+        $parser = new VersionParser;
+        $wildcard = $parser->parseConstraints('*');
+        $compacted = Intervals::compactConstraint($parser->parseConstraints('>2,<1'));
+
+        foreach (array(new MatchNoneConstraint, $compacted) as $none) {
+            $this->assertFalse(Intervals::haveIntersections($wildcard, $none));
+            $this->assertFalse(Intervals::haveIntersections($none, $wildcard));
+        }
+    }
+
     /**
      * @dataProvider compactProvider
      * @param string $expected
