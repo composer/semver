@@ -835,6 +835,7 @@ class VersionParserTest extends TestCase
             array('dev', 'dev-master'),
             array('dev', '3.1.2-dev'),
             array('dev', 'dev-feature+issue-1'),
+            array('dev', 'DEV-feature+issue-dev'),
             array('stable', '3.1.2-p1'),
             array('stable', '3.1.2-pl2'),
             array('stable', '3.1.2-patch'),
@@ -845,6 +846,9 @@ class VersionParserTest extends TestCase
             array('alpha', '1.2_a1'),
             array('RC', '2.0.0rc1'),
             array('alpha', '1.0.0-alpha11+cs-1.1.0'),
+            array('stable', '1.2.3+build-dev'),
+            array('beta', '1.2.3-beta+build-dev'),
+            array('dev', '1.2.3-dev+build'),
             array('dev', '1-2_dev'),
         );
     }

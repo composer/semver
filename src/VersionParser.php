@@ -51,13 +51,13 @@ class VersionParser
      */
     public static function parseStability($version)
     {
-        $version = (string) preg_replace('{#.+$}', '', (string) $version);
+        $version = (string) preg_replace('{[+#].+$}', '', (string) $version);
 
-        if (strpos($version, 'dev-') === 0 || '-dev' === substr($version, -4)) {
+        if (stripos($version, 'dev-') === 0 || '-dev' === substr($version, -4)) {
             return 'dev';
         }
 
-        preg_match('{' . self::$modifierRegex . '(?:\+.*)?$}i', strtolower($version), $match);
+        preg_match('{' . self::$modifierRegex . '$}i', strtolower($version), $match);
 
         if (!empty($match[3])) {
             return 'dev';
