@@ -173,6 +173,17 @@ class Intervals
             // only compact it into unbounded != constraints when the branches already match all dev versions
             $numeric = $intervals['numeric'];
             $count = \count($numeric);
+
+            // != 0.0.0.0-dev has no numeric interval below its point, as 0.0.0.0-dev is the lowest version,
+            // so restore that empty interval to compact it back into a != that still matches all dev versions
+            if ($intervals['branches']['exclude'] && $count > 0
+                && $numeric[0]->getStart()->getOperator() === '>'
+                && $numeric[0]->getStart()->getVersion() === Interval::fromZero()->getVersion()
+            ) {
+                array_unshift($numeric, new Interval(Interval::fromZero(), new Constraint('<', Interval::fromZero()->getVersion())));
+                $count++;
+            }
+
             $skipNotEqual = false;
             if (!$intervals['branches']['exclude'] && $count > 1
                 && (string) $numeric[0]->getStart() === (string) Interval::fromZero()
@@ -509,6 +520,11 @@ class Intervals
             return array('numeric' => array(new Interval(Interval::fromZero(), $constraint)), 'branches' => Interval::noDev());
         }
         if ($op === '!=') {
+            // filter out the invalid interval >= 0.0.0.0-dev - < 0.0.0.0-dev
+            if ($constraint->getVersion() === '0.0.0.0-dev') {
+                return array('numeric' => array(new Interval(new Constraint('>', $constraint->getVersion()), Interval::untilPositiveInfinity())), 'branches' => Interval::anyDev());
+            }
+
             // convert !=x to intervals of 0 - <x && >x - +inf + dev*
             return array('numeric' => array(
                 new Interval(Interval::fromZero(), new Constraint('<', $constraint->getVersion())),
