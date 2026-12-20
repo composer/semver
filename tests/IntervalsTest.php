@@ -97,6 +97,8 @@ class IntervalsTest extends TestCase
             'conjunctive !=, all dev' => array(array('!= 2.0', '!= 3.0'), true),
             'conjunctive != with excluded branch' => array(array('!= 2.0', '!= dev-foo'), true),
             'disjunctive != with named branch' => array(array('!= 2.0', 'dev-bar'), false),
+            'disjunctive != lowest version' => array(array('!= 0.0.0-dev', '1.0'), false),
+            'conjunctive != lowest version with excluded branch' => array(array('!= 0.0.0-dev', '!= dev-bar'), true),
         );
     }
 
@@ -127,6 +129,11 @@ class IntervalsTest extends TestCase
                 self::COMPACT_NONE,
                 array('1.0', '2.0'),
                 true
+            ),
+            'not equal to the lowest version keeps matching dev' => array(
+                '!= 0.0.0-dev',
+                array('!= 0.0.0-dev', '1.0'),
+                false
             ),
             'simple disjunctive results in same output' => array(
                 '1.0 || 2.0',
@@ -874,6 +881,15 @@ class IntervalsTest extends TestCase
             'less than zero results in no interval' => array(
                 self::INTERVAL_NONE,
                 '< 0.0.0'
+            ),
+            'not equal to zero results in one interval' => array(
+                array('numeric' => array(
+                    array(
+                        'start' => '> 0.0.0.0-dev',
+                        'end' => '< '.PHP_INT_MAX.'.0.0.0',
+                    ),
+                ), 'branches' => Interval::anyDev()),
+                '!= 0.0.0-dev'
             ),
             'match-none constraints result in no interval' => array(
                 self::INTERVAL_NONE,
