@@ -67,6 +67,20 @@ class Constraint implements ConstraintInterface
     );
 
     /**
+     * Groups < with <= and > with >=
+     *
+     * @var array<self::OP_*, int>
+     */
+    private static $opDirection = array(
+        self::OP_EQ => 0,
+        self::OP_LT => 1,
+        self::OP_LE => 1,
+        self::OP_GT => 2,
+        self::OP_GE => 2,
+        self::OP_NE => 3,
+    );
+
+    /**
      * @var int
      * @phpstan-var self::OP_*
      */
@@ -313,17 +327,17 @@ class Constraint implements ConstraintInterface
      */
     public function matchSpecific(Constraint $provider, $compareBranches = false)
     {
-        $noEqualOp = str_replace('=', '', self::$transOpInt[$this->operator]);
-        $providerNoEqualOp = str_replace('=', '', self::$transOpInt[$provider->operator]);
-
-        $isEqualOp = self::OP_EQ === $this->operator;
-        $isNonEqualOp = self::OP_NE === $this->operator;
-        $isProviderEqualOp = self::OP_EQ === $provider->operator;
-        $isProviderNonEqualOp = self::OP_NE === $provider->operator;
+        $op = $this->operator;
+        $providerOp = $provider->operator;
 
         // '!=' operator is match when other operator is not '==' operator or version is not match
         // these kinds of comparisons always have a solution
-        if ($isNonEqualOp || $isProviderNonEqualOp) {
+        if (self::OP_NE === $op || self::OP_NE === $providerOp) {
+            $isEqualOp = self::OP_EQ === $op;
+            $isNonEqualOp = self::OP_NE === $op;
+            $isProviderEqualOp = self::OP_EQ === $providerOp;
+            $isProviderNonEqualOp = self::OP_NE === $providerOp;
+
             if ($isNonEqualOp && !$isProviderNonEqualOp && !$isProviderEqualOp && strpos($provider->version, 'dev-') === 0) {
                 return false;
             }
@@ -335,29 +349,43 @@ class Constraint implements ConstraintInterface
             if (!$isEqualOp && !$isProviderEqualOp) {
                 return true;
             }
+
             return $this->versionCompare($provider->version, $this->version, '!=', $compareBranches);
         }
 
+        $version = $this->version;
+        $providerVersion = $provider->version;
+        $isBranch = strncmp($version, 'dev-', 4) === 0;
+        $providerIsBranch = strncmp($providerVersion, 'dev-', 4) === 0;
+
         // an example for the condition is <= 2.0 & < 1.0
         // these kinds of comparisons always have a solution
-        if ($this->operator !== self::OP_EQ && $noEqualOp === $providerNoEqualOp) {
-            return !(strpos($this->version, 'dev-') === 0 || strpos($provider->version, 'dev-') === 0);
+        if (self::OP_EQ !== $op && self::$opDirection[$op] === self::$opDirection[$providerOp]) {
+            return !($isBranch || $providerIsBranch);
         }
 
-        $version1 = $isEqualOp ? $this->version : $provider->version;
-        $version2 = $isEqualOp ? $provider->version : $this->version;
-        $operator = $isEqualOp ? $provider->operator : $this->operator;
+        if ($isBranch || $providerIsBranch) {
+            if (self::OP_EQ === $op) {
+                return $this->versionCompare($version, $providerVersion, self::$transOpInt[$providerOp], $compareBranches);
+            }
 
-        if ($this->versionCompare($version1, $version2, self::$transOpInt[$operator], $compareBranches)) {
-            // special case, e.g. require >= 1.0 and provide < 1.0
-            // 1.0 >= 1.0 but 1.0 is outside of the provided interval
-
-            return !(self::$transOpInt[$provider->operator] === $providerNoEqualOp
-                && self::$transOpInt[$this->operator] !== $noEqualOp
-                && \version_compare($provider->version, $this->version, '=='));
+            return $this->versionCompare($providerVersion, $version, self::$transOpInt[$op], $compareBranches);
         }
 
-        return false;
+        if (self::OP_EQ === $op) {
+            // an == constraint has no interval edge to fall outside of
+            return \version_compare($version, $providerVersion, self::$transOpInt[$providerOp]);
+        }
+
+        if (!\version_compare($providerVersion, $version, self::$transOpInt[$op])) {
+            return false;
+        }
+
+        // special case, e.g. require >= 1.0 and provide < 1.0
+        // 1.0 >= 1.0 but 1.0 is outside of the provided interval
+        return !((self::OP_LT === $providerOp || self::OP_GT === $providerOp)
+            && (self::OP_LE === $op || self::OP_GE === $op)
+            && \version_compare($providerVersion, $version, '=='));
     }
 
     /**
