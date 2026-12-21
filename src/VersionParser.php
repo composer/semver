@@ -130,12 +130,12 @@ class VersionParser
         }
 
         // strip off aliasing
-        if (preg_match('{^([^,\s]++) ++as ++([^,\s]++)$}', $version, $match)) {
+        if (strpos($version, ' as ') !== false && preg_match('{^([^,\s]++) ++as ++([^,\s]++)$}', $version, $match)) {
             $version = $match[1];
         }
 
         // strip off stability flag
-        if (preg_match('{@(?:' . self::$stabilitiesRegex . ')$}i', $version, $match)) {
+        if (strpos($version, '@') !== false && preg_match('{@(?:' . self::$stabilitiesRegex . ')$}i', $version, $match)) {
             $version = substr($version, 0, strlen($version) - strlen($match[0]));
         }
 
@@ -150,7 +150,7 @@ class VersionParser
         }
 
         // strip off build metadata
-        if (preg_match('{^([^,\s+]++)\+[^\s]++$}', $version, $match)) {
+        if (strpos($version, '+') !== false && preg_match('{^([^,\s+]++)\+[^\s]++$}', $version, $match)) {
             $version = $match[1];
         }
 
@@ -275,14 +275,16 @@ class VersionParser
     {
         $prettyConstraint = (string) $constraints;
 
-        $orConstraints = preg_split('{\s*\|\|?\s*}', trim((string) $constraints));
+        $trimmed = trim((string) $constraints);
+        $orConstraints = strpos($trimmed, '|') === false ? array($trimmed) : preg_split('{\s*\|\|?\s*}', $trimmed);
         if (false === $orConstraints) {
             throw new \RuntimeException('Failed to preg_split string: '.$constraints);
         }
         $orGroups = array();
 
         foreach ($orConstraints as $orConstraint) {
-            $andConstraints = preg_split('{(?<!^|as|[=>< ,]) *(?<!-)[, ](?!-) *(?!,|as|$)}', $orConstraint);
+            // the separator always contains a comma or space
+            $andConstraints = strpbrk($orConstraint, ', ') === false ? array($orConstraint) : preg_split('{(?<!^|as|[=>< ,]) *(?<!-)[, ](?!-) *(?!,|as|$)}', $orConstraint);
             if (false === $andConstraints) {
                 throw new \RuntimeException('Failed to preg_split string: '.$orConstraint);
             }
@@ -325,12 +327,12 @@ class VersionParser
     private function parseConstraint($constraint)
     {
         // strip off aliasing
-        if (preg_match('{^([^,\s]++) ++as ++([^,\s]++)$}', $constraint, $match)) {
+        if (strpos($constraint, ' as ') !== false && preg_match('{^([^,\s]++) ++as ++([^,\s]++)$}', $constraint, $match)) {
             $constraint = $match[1];
         }
 
         // strip @stability flags, and keep it for later use
-        if (preg_match('{^([^,\s]*?)@(' . self::$stabilitiesRegex . ')$}i', $constraint, $match)) {
+        if (strpos($constraint, '@') !== false && preg_match('{^([^,\s]*?)@(' . self::$stabilitiesRegex . ')$}i', $constraint, $match)) {
             $constraint = '' !== $match[1] ? $match[1] : '*';
             if ($match[2] !== 'stable') {
                 $stabilityModifier = $match[2];
@@ -338,7 +340,7 @@ class VersionParser
         }
 
         // get rid of #refs as those are used by composer only
-        if (preg_match('{^(dev-[^,\s@]+?|[^,\s@]+?\.x-dev)#.+$}i', $constraint, $match)) {
+        if (strpos($constraint, '#') !== false && preg_match('{^(dev-[^,\s@]+?|[^,\s@]+?\.x-dev)#.+$}i', $constraint, $match)) {
             $constraint = $match[1];
         }
 
@@ -357,7 +359,8 @@ class VersionParser
         // Like wildcard constraints, unsuffixed tilde constraints say that they must be greater than the previous
         // version, to ensure that unstable instances of the current version are allowed. However, if a stability
         // suffix is added to the constraint, then a >= match on the current version is used instead.
-        if (preg_match('{^~>?' . $versionRegex . '$}i', $constraint, $matches)) {
+        $firstChar = isset($constraint[0]) ? $constraint[0] : '';
+        if ($firstChar === '~' && preg_match('{^~>?' . $versionRegex . '$}i', $constraint, $matches)) {
             if (strpos($constraint, '~>') === 0) {
                 throw new \UnexpectedValueException(
                     'Could not parse version constraint ' . $constraint . ': ' .
@@ -407,7 +410,7 @@ class VersionParser
         // Allows changes that do not modify the left-most non-zero digit in the [major, minor, patch] tuple.
         // In other words, this allows patch and minor updates for versions 1.0.0 and above, patch updates for
         // versions 0.X >=0.1.0, and no updates for versions 0.0.X
-        if (preg_match('{^\^' . $versionRegex . '($)}i', $constraint, $matches)) {
+        if ($firstChar === '^' && preg_match('{^\^' . $versionRegex . '($)}i', $constraint, $matches)) {
             // Work out which position in the version we are operating at
             if ('0' !== $matches[1] || '' === $matches[2] || null === $matches[2]) {
                 $position = 1;
@@ -469,7 +472,7 @@ class VersionParser
         // then the missing pieces are replaced with zeroes. If a partial version is provided as the second version in
         // the inclusive range, then all versions that start with the supplied parts of the tuple are accepted, but
         // nothing that would be greater than the provided tuple parts.
-        if (preg_match('{^(?P<from>' . $versionRegex . ') +- +(?P<to>' . $versionRegex . ')($)}i', $constraint, $matches)) {
+        if (strpos($constraint, ' - ') !== false && preg_match('{^(?P<from>' . $versionRegex . ') +- +(?P<to>' . $versionRegex . ')($)}i', $constraint, $matches)) {
             // Calculate the stability suffix
             $lowStabilitySuffix = '';
             if (empty($matches[6]) && empty($matches[8]) && empty($matches[9])) {
