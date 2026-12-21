@@ -51,7 +51,16 @@ class VersionParser
      */
     public static function parseStability($version)
     {
-        $version = (string) preg_replace('{[+#].+$}', '', (string) $version);
+        $version = (string) $version;
+
+        // purely numeric versions have no stability suffix, skip the regexes
+        if (strspn($version, '0123456789.') === \strlen($version)) {
+            return 'stable';
+        }
+
+        if (strpbrk($version, '+#') !== false) {
+            $version = (string) preg_replace('{[+#].+$}', '', $version);
+        }
 
         if (stripos($version, 'dev-') === 0 || '-dev' === substr($version, -4)) {
             return 'dev';
