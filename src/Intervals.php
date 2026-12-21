@@ -42,6 +42,11 @@ class Intervals
     private static $compactedCache = array();
 
     /**
+     * @phpstan-var array<string, bool>
+     */
+    private static $subsetCache = array();
+
+    /**
      * @phpstan-var array<string, int>
      */
     private static $opSortOrder = array(
@@ -60,6 +65,7 @@ class Intervals
     {
         self::$intervalsCache = array();
         self::$compactedCache = array();
+        self::$subsetCache = array();
     }
 
     /**
@@ -77,6 +83,19 @@ class Intervals
             return false;
         }
 
+        $key = $candidate . "\0" . $constraint;
+        if (!isset(self::$subsetCache[$key])) {
+            self::$subsetCache[$key] = self::doIsSubsetOf($candidate, $constraint);
+        }
+
+        return self::$subsetCache[$key];
+    }
+
+    /**
+     * @return bool
+     */
+    private static function doIsSubsetOf(ConstraintInterface $candidate, ConstraintInterface $constraint)
+    {
         $intersectionIntervals = self::get(new MultiConstraint(array($candidate, $constraint), true));
         $candidateIntervals = self::get($candidate);
         if (\count($intersectionIntervals['numeric']) !== \count($candidateIntervals['numeric'])) {
