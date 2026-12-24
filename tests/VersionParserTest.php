@@ -405,6 +405,12 @@ class VersionParserTest extends TestCase
             'lesser than with RC' => array('<1.2.3-RC1', new Constraint('<', '1.2.3.0-RC1')),
             'great/eq than with RC' => array('>=1.2.3-RC1', new Constraint('>=', '1.2.3.0-RC1')),
             'great/eq than with lowercase rc' => array('>=1.2.3-rc1', new Constraint('>=', '1.2.3.0-RC1')),
+            'lesser than with metadata' => array('<1.2.3+build', new Constraint('<', '1.2.3.0-dev')),
+            'great/eq than with metadata' => array('>=1.2.3+build', new Constraint('>=', '1.2.3.0-dev')),
+            'lesser than with stability and metadata' => array('<1.2.3-beta1+build', new Constraint('<', '1.2.3.0-beta1')),
+            'great/eq than with stability and metadata' => array('>=1.2.3-RC1+build', new Constraint('>=', '1.2.3.0-RC1')),
+            'lesser than with stability-like metadata' => array('<1.2.3+build-beta', new Constraint('<', '1.2.3.0-dev')),
+            'great/eq than with stability-like metadata' => array('>=1.2.3+build-dev', new Constraint('>=', '1.2.3.0-dev')),
         );
     }
 
@@ -494,6 +500,10 @@ class VersionParserTest extends TestCase
             array('~2.0.x-dev', new Constraint('>=', '2.0.9999999.9999999-dev'), new Constraint('<', '2.1.0.0-dev')),
             array('~2.0.3.x-dev', new Constraint('>=', '2.0.3.9999999-dev'), new Constraint('<', '2.0.4.0-dev')),
             array('~0.x-dev', new Constraint('>=', '0.9999999.9999999.9999999-dev'), new Constraint('<', '1.0.0.0-dev')),
+            array('~1.2.3+build', new Constraint('>=', '1.2.3.0-dev'), new Constraint('<', '1.3.0.0-dev')),
+            array('~1.2.3+build-beta', new Constraint('>=', '1.2.3.0-dev'), new Constraint('<', '1.3.0.0-dev')),
+            array('~1.2.3-beta2+build', new Constraint('>=', '1.2.3.0-beta2'), new Constraint('<', '1.3.0.0-dev')),
+            array('~1.2.3-stable+build', new Constraint('>=', '1.2.3.0'), new Constraint('<', '1.3.0.0-dev')),
         );
     }
 
@@ -544,6 +554,10 @@ class VersionParserTest extends TestCase
             array('^2.0.x-dev', new Constraint('>=', '2.0.9999999.9999999-dev'), new Constraint('<', '3.0.0.0-dev')),
             array('^2.0.3.x-dev', new Constraint('>=', '2.0.3.9999999-dev'), new Constraint('<', '3.0.0.0-dev')),
             array('^0.x-dev', new Constraint('>=', '0.9999999.9999999.9999999-dev'), new Constraint('<', '1.0.0.0-dev')),
+            array('^1.2.3+build', new Constraint('>=', '1.2.3.0-dev'), new Constraint('<', '2.0.0.0-dev')),
+            array('^1.2.3+build-beta', new Constraint('>=', '1.2.3.0-dev'), new Constraint('<', '2.0.0.0-dev')),
+            array('^1.2.3-beta2+build', new Constraint('>=', '1.2.3.0-beta2'), new Constraint('<', '2.0.0.0-dev')),
+            array('^1.2.3-stable+build', new Constraint('>=', '1.2.3.0'), new Constraint('<', '2.0.0.0-dev')),
         );
     }
 

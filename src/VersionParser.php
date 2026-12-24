@@ -387,7 +387,8 @@ class VersionParser
                 $stabilitySuffix .= '-dev';
             }
 
-            $lowVersion = $this->normalize(substr($constraint . $stabilitySuffix, 1));
+            // strip off build metadata first, otherwise the suffix ends up in it and gets lost
+            $lowVersion = $this->normalize(substr((string) preg_replace('{\+.+$}', '', $constraint) . $stabilitySuffix, 1));
             $lowerBound = new Constraint('>=', $lowVersion);
 
             // For upper bound, we increment the position of one more significance,
@@ -423,7 +424,8 @@ class VersionParser
                 $stabilitySuffix .= '-dev';
             }
 
-            $lowVersion = $this->normalize(substr($constraint . $stabilitySuffix, 1));
+            // strip off build metadata first, otherwise the suffix ends up in it and gets lost
+            $lowVersion = $this->normalize(substr((string) preg_replace('{\+.+$}', '', $constraint) . $stabilitySuffix, 1));
             $lowerBound = new Constraint('>=', $lowVersion);
 
             // For upper bound, we increment the position of one more significance,
@@ -522,7 +524,8 @@ class VersionParser
                 if ($op !== '==' && $op !== '=' && !empty($stabilityModifier) && self::parseStability($version) === 'stable') {
                     $version .= '-' . $stabilityModifier;
                 } elseif ('<' === $op || '>=' === $op) {
-                    if (!preg_match('/-' . self::$modifierRegex . '$/i', $matches[2])) {
+                    // ignore build metadata, only a stability suffix of the version itself counts
+                    if (!preg_match('/-' . self::$modifierRegex . '$/i', (string) preg_replace('{\+.+$}', '', $matches[2]))) {
                         if (strpos($matches[2], 'dev-') !== 0) {
                             $version .= '-dev';
                         }
