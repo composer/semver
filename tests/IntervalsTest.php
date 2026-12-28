@@ -38,6 +38,24 @@ class IntervalsTest extends TestCase
         }
     }
 
+    public function testWildcardIntersectsOnlyNonEmptyConstraints()
+    {
+        $parser = new VersionParser;
+        $wildcard = $parser->parseConstraints('*');
+
+        foreach (array('^1.0, ^2.0', '<0.0.0', 'dev-main, !=dev-main') as $input) {
+            $constraint = $parser->parseConstraints($input);
+            $this->assertFalse(Intervals::haveIntersections($wildcard, $constraint), $input);
+            $this->assertFalse(Intervals::haveIntersections($constraint, $wildcard), $input);
+        }
+
+        foreach (array('^1.0', 'dev-main', '*') as $input) {
+            $constraint = $parser->parseConstraints($input);
+            $this->assertTrue(Intervals::haveIntersections($wildcard, $constraint), $input);
+            $this->assertTrue(Intervals::haveIntersections($constraint, $wildcard), $input);
+        }
+    }
+
     /**
      * @dataProvider compactProvider
      * @param string $expected
