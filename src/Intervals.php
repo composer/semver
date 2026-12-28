@@ -123,11 +123,14 @@ class Intervals
             return false;
         }
 
-        if ($a instanceof MatchAllConstraint || $b instanceof MatchAllConstraint) {
-            return true;
+        // A parsed constraint can match nothing even before it is compacted to MatchNoneConstraint.
+        if ($a instanceof MatchAllConstraint) {
+            $intersectionIntervals = self::get($b);
+        } elseif ($b instanceof MatchAllConstraint) {
+            $intersectionIntervals = self::get($a);
+        } else {
+            $intersectionIntervals = self::generateIntervals(new MultiConstraint(array($a, $b), true), true);
         }
-
-        $intersectionIntervals = self::generateIntervals(new MultiConstraint(array($a, $b), true), true);
 
         return \count($intersectionIntervals['numeric']) > 0 || $intersectionIntervals['branches']['exclude'] || \count($intersectionIntervals['branches']['names']) > 0;
     }
