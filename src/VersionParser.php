@@ -169,10 +169,7 @@ class VersionParser
 
         // add version modifiers if a version was matched
         if (isset($index)) {
-            if (!empty($matches[$index])) {
-                if ('stable' === $matches[$index]) {
-                    return $version;
-                }
+            if (!empty($matches[$index]) && 'stable' !== strtolower($matches[$index])) {
                 $version .= '-' . $this->expandStability($matches[$index]) . (isset($matches[$index + 1]) && '' !== $matches[$index + 1] ? ltrim($matches[$index + 1], '.-') : '');
             }
 
