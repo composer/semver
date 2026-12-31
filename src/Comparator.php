@@ -106,6 +106,10 @@ class Comparator
      */
     public static function compare($version1, $operator, $version2)
     {
+        // Build metadata does not take part in version comparison.
+        $version1 = (string) preg_replace('{^([^,\s+]++)\+[^\s]++$}', '$1', $version1);
+        $version2 = (string) preg_replace('{^([^,\s+]++)\+[^\s]++$}', '$1', $version2);
+
         $constraint = new Constraint($operator, $version2);
 
         return $constraint->matchSpecific(new Constraint('==', $version1), true);

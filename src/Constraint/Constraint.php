@@ -88,7 +88,7 @@ class Constraint implements ConstraintInterface
      * Sets operator and version to compare with.
      *
      * @param string $operator
-     * @param string $version
+     * @param string $version  Version string, already normalized by {@see VersionParser}.
      *
      * @throws \InvalidArgumentException if invalid operator is given.
      *
