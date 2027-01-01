@@ -372,6 +372,38 @@ class MultiConstraintTest extends TestCase
     public static function multiConstraintOptimizations()
     {
         return array(
+            'Test does not collapse an inverted range on the right' => array(
+                '^1.0 || >=2.0 <1.5',
+                new MultiConstraint(
+                    array(
+                        new MultiConstraint(array(
+                            new Constraint('>=', '1.0.0.0-dev'),
+                            new Constraint('<', '2.0.0.0-dev'),
+                        )),
+                        new MultiConstraint(array(
+                            new Constraint('>=', '2.0.0.0-dev'),
+                            new Constraint('<', '1.5.0.0-dev'),
+                        )),
+                    ),
+                    false
+                ),
+            ),
+            'Test does not collapse an inverted range on the left' => array(
+                '>=3.0 <2.0 || ^2.0',
+                new MultiConstraint(
+                    array(
+                        new MultiConstraint(array(
+                            new Constraint('>=', '3.0.0.0-dev'),
+                            new Constraint('<', '2.0.0.0-dev'),
+                        )),
+                        new MultiConstraint(array(
+                            new Constraint('>=', '2.0.0.0-dev'),
+                            new Constraint('<', '3.0.0.0-dev'),
+                        )),
+                    ),
+                    false
+                ),
+            ),
             'Test collapses contiguous' => array(
                 '^2.5 || ^3.0',
                 new MultiConstraint(
