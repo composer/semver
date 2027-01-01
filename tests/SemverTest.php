@@ -121,6 +121,8 @@ class SemverTest extends TestCase
     public static function satisfiesProviderPositive()
     {
         return array(
+            array('1.6.0', '^1.0 || >=2.0 <1.5'),
+            array('2.5.0', '>=3.0 <2.0 || ^2.0'),
             array('1.2.3', '1.0.0 - 2.0.0'),
             array('1.2.3', '^1.2.3+build'),
             array('1.3.0', '^1.2.3+build'),

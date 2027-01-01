@@ -273,6 +273,8 @@ class MultiConstraint implements ConstraintInterface
                     && ($right1 = (string) $right->constraints[1])
                     && $right1[0] === '<'
                     && substr($left1, 2) === substr($right0, 3)
+                    && version_compare(substr($left0, 3), substr($right0, 3), '<=')
+                    && version_compare(substr($right0, 3), $right->constraints[1]->getUpperBound()->getVersion(), '<=')
                 ) {
                     $optimized = true;
                     $left = new MultiConstraint(
