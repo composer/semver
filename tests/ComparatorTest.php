@@ -216,6 +216,9 @@ class ComparatorTest extends TestCase
             array('1.25.0', '>', '1.24.0', true),
             array('1.25.0', '>', '1.25.0', false),
             array('1.25.0', '>', '1.26.0', false),
+            array('1.0.0', '==', '1.0.0+build.1', true),
+            array('1.0.0', '>', '1.0.0+build.1', false),
+            array('1.2.3', '<', '1.2.3+20130313144700', false),
 
             array('1.25.0', '>=', '1.24.0', true),
             array('1.25.0', '>=', '1.25.0', true),
